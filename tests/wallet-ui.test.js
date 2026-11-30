@@ -14,6 +14,13 @@ test('钱包流水表单支持存款记录', () => {
   assert.match(html, /存款/);
 });
 
+test('钱包流水在借还款旁边提供存款明细筛选', () => {
+  const html = renderWalletPage({ records: [{ id: 'd1', date: '2026-11-01', type: '存款', mmk: 30000, usd: 0, note: '银行存款' }, { id: 'e1', date: '2026-11-02', type: '支出', mmk: 1000, usd: 0 }], settings: { manualRate: 3500, walletCategories: [] }, month: '2026-11', filter: 'deposit' });
+  assert.match(html, /存款明细/);
+  assert.match(html, /银行存款/);
+  assert.doesNotMatch(html, /data-delete-wallet="e1"/);
+});
+
 test('钱包年度分析统一统计五类资金并单独分析兑换', () => {
   const html = renderWalletStatsPage({ year: 2026, settings: { manualRate: 3500 }, records: [
     { date: '2026-11-01', type: '收入', category: '工作', mmk: 1000, usd: 1 },

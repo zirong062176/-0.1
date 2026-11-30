@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyData, MemoryStore, LocalStore, makeBackup, validateBackup, applyWalletRecord, getWalletBalance, calcLoanBalance, calcLoanBalances, getWalletAssets, getProjectProgress, getReadingProgress, isTaskLate, isTaskOverdue, getTaskDelayMs, classifyTaskTiming, getWorkExecutionAnalytics, getWalletCategoryBreakdown, getWalletMonthlySeries } from '../src/data.js';
+import { emptyData, MemoryStore, LocalStore, makeBackup, validateBackup, applyWalletRecord, getWalletBalance, calcLoanBalance, calcLoanBalances, getWalletAssets, getProjectProgress, getReadingProgress, isTaskLate, isTaskOverdue, getTaskDelayMs, classifyTaskTiming, getWorkExecutionAnalytics, getWalletCategoryBreakdown, getWalletMonthlySeries, getShoppingCashBalance, getShoppingSummary } from '../src/data.js';
 
 test('初始数据包含全部模块', () => {
   const data = emptyData();
@@ -77,6 +77,21 @@ test('钱包月度趋势返回连续六个月完整资金流向', () => {
   const series = getWalletMonthlySeries([{ date: '2026-11-01', type: '收入', mmk: 500 }, { date: '2026-11-02', type: '支出', mmk: 200 }], '2026-11', 3);
   assert.deepEqual(series.map(x => x.month), ['2026-09', '2026-10', '2026-11']);
   assert.deepEqual(series[2], { month: '2026-11', income: 500, expense: 200, loanOut: 0, loanIn: 0, exchange: 0, balance: 300 });
+});
+
+test('购物现金只来自钱包转移现金并扣除购物记录', () => {
+  const wallet = [{ date: '2026-11-01', type: '转移现金', mmk: 500000 }];
+  const shopping = [{ date: '2026-11-02', quantity: 2, weight: 1.5, totalPrice: 80000 }, { date: '2026-11-03', quantity: 1, weight: 2, totalPrice: 60000 }];
+  assert.equal(getShoppingCashBalance(wallet, shopping), 360000);
+  assert.deepEqual(getShoppingSummary(wallet, shopping), { totalQuantity: 3, totalWeight: 3.5, totalPrice: 140000, averageUnitPrice: 140000 / 3, cashBalance: 360000 });
+});
+
+test('旧备份没有购物记录时仍然可以恢复并补齐空集合', () => {
+  const store = new LocalStore('legacy-backup-test', { getItem: () => null, setItem: () => {} });
+  const legacy = store.snapshot(); delete legacy.shoppingEntries;
+  assert.equal(validateBackup({ schemaVersion: 1, data: legacy }), true);
+  store.replace(legacy);
+  assert.deepEqual(store.active('shoppingEntries'), []);
 });
 
 test('阅读进度优先按当前页和总页数计算', () => {

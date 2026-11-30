@@ -8,8 +8,8 @@ globalThis.window = { addEventListener: () => {} };
 globalThis.document = { querySelector: () => ({ innerHTML: '' }), addEventListener: () => {} };
 const { navItems, strategy, getStats, escapeHtml } = await import('../src/app.js');
 
-test('导航包含 PRD 要求的八个页面', () => {
-  assert.deepEqual(navItems.map(x => x[0]), ['dashboard', 'daily', 'diet', 'fitness', 'work', 'wallet', 'reading', 'settings']);
+test('导航包含全部计划页面', () => {
+  assert.deepEqual(navItems.map(x => x[0]), ['dashboard', 'daily', 'diet', 'fitness', 'work', 'wallet', 'shopping', 'reading', 'settings']);
   assert.equal(navItems.find(x => x[0] === 'daily')[1], '今日计划');
 });
 

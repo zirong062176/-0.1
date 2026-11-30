@@ -3,7 +3,7 @@ export const SCHEMA_VERSION = 1;
 export const emptyData = () => ({
   settings: { theme: 'light', weekStartsOn: 1, manualRate: 3500, walletCategories: ['生活', '娱乐', '工作', '家人', '交通', '住房', '医疗', '学习', '旅行', '其他'], dashboardCards: ['diet', 'fitness', 'work', 'wallet', 'reading'] },
   dailyPlans: [], memos: [], dietEntries: [], fitnessSessions: [], fitnessExercises: [],
-  workProjects: [], workTasks: [], walletRecords: [], readingItems: [], readingLogs: [],
+  workProjects: [], workTasks: [], walletRecords: [], shoppingEntries: [], readingItems: [], readingLogs: [],
   reviewRecords: [], backupLogs: []
 });
 
@@ -19,7 +19,7 @@ export class LocalStore {
   constructor(key = 'personal-life-app-v1', storage = globalThis.localStorage) { this.key = key; this.storage = storage; this.data = this.load(); }
   load() { try { const raw = this.storage?.getItem(this.key); if (!raw) return emptyData(); const saved = JSON.parse(raw); return { ...emptyData(), ...saved, settings: { ...emptyData().settings, ...(saved.settings || {}) } }; } catch { return emptyData(); } }
   save() { this.storage?.setItem(this.key, JSON.stringify(this.data)); return this.data; }
-  replace(data) { this.data = structuredClone(data); this.save(); return this.data; }
+  replace(data) { const base = emptyData(); this.data = { ...base, ...structuredClone(data), settings: { ...base.settings, ...(data.settings || {}) } }; this.save(); return this.data; }
   snapshot() { return structuredClone(this.data); }
   add(collection, value) { this.data[collection].push({ id: createId(collection.slice(0, -1)), createdAt: now(), updatedAt: now(), ...value }); this.save(); return this.data[collection].at(-1); }
   update(collection, id, patch) { const item = this.data[collection].find((x) => x.id === id); if (!item) return null; Object.assign(item, patch, { updatedAt: now() }); this.save(); return item; }
@@ -39,6 +39,20 @@ export const getWalletBalance = (records, beforeDate = '') => records.filter(r =
 export const calcLoanBalances = (records, name = '') => records.filter(r => !r.deletedAt && ['借出', '还入'].includes(r.type) && (!name || r.consumer === name)).reduce((sum, r) => { const sign = r.type === '借出' ? -1 : 1; return { mmk: sum.mmk + sign * Number(r.mmk || 0), usd: sum.usd + sign * Number(r.usd || 0) }; }, { mmk: 0, usd: 0 });
 
 export const calcLoanBalance = (records, name = '') => calcLoanBalances(records, name).mmk;
+
+export const getShoppingCashBalance = (walletRecords = [], shoppingEntries = [], beforeDate = '') => {
+  const transferred = walletRecords.filter((record) => !record.deletedAt && record.type === '转移现金' && (!beforeDate || record.date < beforeDate)).reduce((sum, record) => sum + Number(record.mmk || 0), 0);
+  const spent = shoppingEntries.filter((entry) => !entry.deletedAt && (!beforeDate || entry.date < beforeDate)).reduce((sum, entry) => sum + Number(entry.totalPrice || 0), 0);
+  return transferred - spent;
+};
+
+export const getShoppingSummary = (walletRecords = [], shoppingEntries = [], beforeDate = '') => {
+  const rows = shoppingEntries.filter((entry) => !entry.deletedAt && (!beforeDate || entry.date < beforeDate));
+  const totalQuantity = rows.reduce((sum, entry) => sum + Number(entry.quantity || 0), 0);
+  const totalWeight = rows.reduce((sum, entry) => sum + Number(entry.weight || 0) / (entry.weightUnit === 'g' ? 1000 : 1), 0);
+  const totalPrice = rows.reduce((sum, entry) => sum + Number(entry.totalPrice || 0), 0);
+  return { totalQuantity, totalWeight, totalPrice, averageUnitPrice: totalQuantity ? totalPrice / totalQuantity : 0, cashBalance: getShoppingCashBalance(walletRecords, shoppingEntries, beforeDate) };
+};
 
 export const clampProgress = (value) => Math.max(0, Math.min(100, Number(value || 0)));
 
@@ -126,6 +140,6 @@ export const getWalletMonthlySeries = (records, endMonth, count = 6) => {
 export const validateBackup = (backup) => {
   if (!backup || typeof backup !== 'object' || backup.schemaVersion !== SCHEMA_VERSION || !backup.data) throw new Error('备份文件格式或版本无效');
   const required = Object.keys(emptyData());
-  for (const key of required) if (!(key in backup.data) || !Array.isArray(backup.data[key]) && key !== 'settings') throw new Error(`备份缺少数据：${key}`);
+  for (const key of required) { if (!(key in backup.data)) { if (key === 'shoppingEntries') continue; throw new Error(`备份缺少数据：${key}`); } if (!Array.isArray(backup.data[key]) && key !== 'settings') throw new Error(`备份缺少数据：${key}`); }
   return true;
 };

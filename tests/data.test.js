@@ -32,6 +32,15 @@ test('钱包流水按收入支出兑换规则计算双币余额', () => {
   assert.deepEqual(balance, { mmk: 11500, usd: 1 });
 });
 
+test('存款会减少钱包结余但保留在总缅币资产中', () => {
+  const records = [{ date: '2026-11-01', type: '收入', mmk: 100000, usd: 0 }, { date: '2026-11-02', type: '存款', mmk: 30000, usd: 0 }];
+  assert.deepEqual(getWalletBalance(records), { mmk: 70000, usd: 0 });
+  const assets = getWalletAssets(records, 3500);
+  assert.equal(assets.cash.mmk, 70000);
+  assert.equal(assets.deposits, 30000);
+  assert.equal(assets.mmkAsset, 100000);
+});
+
 test('钱包余额支持按日期计算，借还款按人计算净借出', () => {
   const records = [
     { date: '2026-01-01', type: '收入', mmk: 100, usd: 1 },

@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderWalletPage } from '../src/wallet-ui.js';
+import { renderWalletPage, walletRecordForm } from '../src/wallet-ui.js';
 import { renderWalletStatsPage } from '../src/wallet-stats.js';
 
 test('钱包流水页面提供钱包年度分析入口', () => {
   const html = renderWalletPage({ records: [], settings: { manualRate: 3500, walletCategories: [] }, month: '2026-11' });
   assert.match(html, /钱包年度分析/);
   assert.match(html, /data-action="wallet-stats"/);
+});
+
+test('钱包流水表单支持存款记录', () => {
+  const html = walletRecordForm({ type: '存款' }, [], '2026-11-30');
+  assert.match(html, /存款/);
 });
 
 test('钱包年度分析统一统计五类资金并单独分析兑换', () => {

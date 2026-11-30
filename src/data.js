@@ -119,9 +119,10 @@ export const getWalletAssets = (records, manualRate = 3500) => {
   const cash = getWalletBalance(records);
   const loan = calcLoanBalances(records);
   const receivable = { mmk: -loan.mmk, usd: -loan.usd };
+  const deposits = records.filter((record) => !record.deletedAt && record.type === '存款').reduce((sum, record) => sum + Number(record.mmk || 0), 0);
   const usdAsset = cash.usd + receivable.usd;
-  const mmkAsset = usdAsset * Number(manualRate || 3500) + cash.mmk + receivable.mmk;
-  return { cash, loan, receivable, usdAsset, mmkAsset, rate: Number(manualRate || 3500) };
+  const mmkAsset = usdAsset * Number(manualRate || 3500) + cash.mmk + receivable.mmk + deposits;
+  return { cash, loan, receivable, deposits, usdAsset, mmkAsset, rate: Number(manualRate || 3500) };
 };
 
 export const getWalletCategoryBreakdown = (records, month, kind = '支出') => {

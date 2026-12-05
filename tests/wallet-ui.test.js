@@ -12,12 +12,14 @@ test('钱包流水页面提供钱包年度分析入口', () => {
 test('钱包流水表单支持存款记录', () => {
   const html = walletRecordForm({ type: '存款' }, [], '2026-11-30');
   assert.match(html, /存款/);
+  assert.match(walletRecordForm({ type: '取款' }, [], '2026-11-30'), /取款/);
 });
 
 test('钱包流水在借还款旁边提供存款明细筛选', () => {
-  const html = renderWalletPage({ records: [{ id: 'd1', date: '2026-11-01', type: '存款', mmk: 30000, usd: 0, note: '银行存款' }, { id: 'e1', date: '2026-11-02', type: '支出', mmk: 1000, usd: 0 }], settings: { manualRate: 3500, walletCategories: [] }, month: '2026-11', filter: 'deposit' });
+  const html = renderWalletPage({ records: [{ id: 'd1', date: '2026-11-01', type: '存款', mmk: 30000, usd: 0, note: '银行存款' }, { id: 'w1', date: '2026-11-02', type: '取款', mmk: 10000, usd: 0, note: '取出现金' }, { id: 'e1', date: '2026-11-03', type: '支出', mmk: 1000, usd: 0 }], settings: { manualRate: 3500, walletCategories: [] }, month: '2026-11', filter: 'deposit' });
   assert.match(html, /存款明细/);
   assert.match(html, /银行存款/);
+  assert.match(html, /取出现金/);
   assert.doesNotMatch(html, /data-delete-wallet="e1"/);
 });
 

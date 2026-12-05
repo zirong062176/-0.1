@@ -30,7 +30,7 @@ export class LocalStore {
 export const makeBackup = (data, appVersion = '1.0.0') => ({ schemaVersion: SCHEMA_VERSION, appVersion, exportedAt: now(), data: structuredClone(data) });
 
 export const applyWalletRecord = (balance, record) => {
-  const sign = ['收入', '兑换', '还入'].includes(record.type) ? 1 : -1;
+  const sign = ['收入', '兑换', '还入', '取款'].includes(record.type) ? 1 : -1;
   return { mmk: balance.mmk + sign * Number(record.mmk || 0), usd: balance.usd + sign * Number(record.usd || 0) };
 };
 
@@ -119,7 +119,7 @@ export const getWalletAssets = (records, manualRate = 3500) => {
   const cash = getWalletBalance(records);
   const loan = calcLoanBalances(records);
   const receivable = { mmk: -loan.mmk, usd: -loan.usd };
-  const deposits = records.filter((record) => !record.deletedAt && record.type === '存款').reduce((sum, record) => sum + Number(record.mmk || 0), 0);
+  const deposits = records.filter((record) => !record.deletedAt && ['存款', '取款'].includes(record.type)).reduce((sum, record) => sum + (record.type === '存款' ? 1 : -1) * Number(record.mmk || 0), 0);
   const usdAsset = cash.usd + receivable.usd;
   const mmkAsset = usdAsset * Number(manualRate || 3500) + cash.mmk + receivable.mmk + deposits;
   return { cash, loan, receivable, deposits, usdAsset, mmkAsset, rate: Number(manualRate || 3500) };

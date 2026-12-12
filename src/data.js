@@ -30,7 +30,7 @@ export class LocalStore {
 export const makeBackup = (data, appVersion = '1.0.0') => ({ schemaVersion: SCHEMA_VERSION, appVersion, exportedAt: now(), data: structuredClone(data) });
 
 export const applyWalletRecord = (balance, record) => {
-  const sign = ['收入', '兑换', '还入', '取款'].includes(record.type) ? 1 : -1;
+  const sign = ['收入', '兑换', '还入', '取款', '转出现金'].includes(record.type) ? 1 : -1;
   return { mmk: balance.mmk + sign * Number(record.mmk || 0), usd: balance.usd + sign * Number(record.usd || 0) };
 };
 
@@ -41,7 +41,7 @@ export const calcLoanBalances = (records, name = '') => records.filter(r => !r.d
 export const calcLoanBalance = (records, name = '') => calcLoanBalances(records, name).mmk;
 
 export const getShoppingCashBalance = (walletRecords = [], shoppingEntries = [], beforeDate = '') => {
-  const transferred = walletRecords.filter((record) => !record.deletedAt && record.type === '转移现金' && (!beforeDate || record.date < beforeDate)).reduce((sum, record) => sum + Number(record.mmk || 0), 0);
+  const transferred = walletRecords.filter((record) => !record.deletedAt && ['转移现金', '转出现金'].includes(record.type) && (!beforeDate || record.date < beforeDate)).reduce((sum, record) => sum + (record.type === '转移现金' ? 1 : -1) * Number(record.mmk || 0), 0);
   const spent = shoppingEntries.filter((entry) => !entry.deletedAt && (!beforeDate || entry.date < beforeDate)).reduce((sum, entry) => sum + Number(entry.totalPrice || 0), 0);
   return transferred - spent;
 };

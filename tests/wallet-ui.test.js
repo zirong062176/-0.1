@@ -20,7 +20,17 @@ test('钱包流水在借还款旁边提供存款明细筛选', () => {
   assert.match(html, /存款明细/);
   assert.match(html, /银行存款/);
   assert.match(html, /取出现金/);
+  assert.match(html, /当前存款 20,000 K/);
   assert.doesNotMatch(html, /data-delete-wallet="e1"/);
+});
+
+test('钱包流水提供独立现金明细筛选', () => {
+  const html = renderWalletPage({ records: [{ id: 'c1', date: '2026-11-01', type: '转移现金', mmk: 50000, usd: 0 }, { id: 'c2', date: '2026-11-02', type: '转出现金', mmk: 10000, usd: 0 }, { id: 'd1', date: '2026-11-02', type: '支出', mmk: 1000, usd: 0 }], settings: { manualRate: 3500, walletCategories: [] }, month: '2026-11', filter: 'cash' });
+  assert.match(html, /现金明细/);
+  assert.match(html, /2 条记录/);
+  assert.match(html, /转移现金/);
+  assert.match(html, /转出现金/);
+  assert.doesNotMatch(html, /data-delete-wallet="d1"/);
 });
 
 test('钱包年度分析统一统计五类资金并单独分析兑换', () => {

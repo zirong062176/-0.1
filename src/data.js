@@ -125,16 +125,16 @@ export const getWalletAssets = (records, manualRate = 3500) => {
   return { cash, loan, receivable, deposits, usdAsset, mmkAsset, rate: Number(manualRate || 3500) };
 };
 
-export const getWalletCategoryBreakdown = (records, month, kind = '支出') => {
+export const getWalletCategoryBreakdown = (records, month, kind = '支出', currency = 'mmk') => {
   const rows = records.filter(r => !r.deletedAt && r.date?.startsWith(month) && r.type === kind);
-  const totals = rows.reduce((map, row) => { const key = row.category || '其他'; map[key] = (map[key] || 0) + Number(row.mmk || 0); return map; }, {});
+  const totals = rows.reduce((map, row) => { const key = row.category || '其他'; map[key] = (map[key] || 0) + Number(row[currency] || 0); return map; }, {});
   const total = Object.values(totals).reduce((sum, value) => sum + value, 0);
   return Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([category, amount]) => ({ category, amount, percent: total ? amount / total * 100 : 0 }));
 };
 
 export const getWalletMonthlySeries = (records, endMonth, count = 6) => {
   const end = new Date(`${endMonth}-01T12:00:00`); const result = [];
-  for (let i = count - 1; i >= 0; i -= 1) { const date = new Date(end); date.setMonth(end.getMonth() - i); const month = date.toISOString().slice(0, 7); const next = new Date(date); next.setMonth(date.getMonth() + 1); const nextMonth = next.toISOString().slice(0, 7); const rows = records.filter(r => !r.deletedAt && r.date?.startsWith(month)); const income = rows.filter(r => r.type === '收入').reduce((n, r) => n + Number(r.mmk || 0), 0); const expense = rows.filter(r => r.type === '支出').reduce((n, r) => n + Number(r.mmk || 0), 0); const loanOut = rows.filter(r => r.type === '借出').reduce((n, r) => n + Math.abs(Number(r.mmk || 0)), 0); const loanIn = rows.filter(r => r.type === '还入').reduce((n, r) => n + Math.abs(Number(r.mmk || 0)), 0); const exchange = rows.filter(r => r.type === '兑换').reduce((n, r) => n + Math.abs(Number(r.mmk || 0)), 0); const balance = getWalletBalance(records, nextMonth).mmk; result.push({ month, income, expense, loanOut, loanIn, exchange, balance }); }
+  for (let i = count - 1; i >= 0; i -= 1) { const date = new Date(end); date.setMonth(end.getMonth() - i); const month = date.toISOString().slice(0, 7); const next = new Date(date); next.setMonth(date.getMonth() + 1); const nextMonth = next.toISOString().slice(0, 7); const rows = records.filter(r => !r.deletedAt && r.date?.startsWith(month)); const income = rows.filter(r => r.type === '收入').reduce((n, r) => n + Number(r.mmk || 0), 0); const expense = rows.filter(r => r.type === '支出').reduce((n, r) => n + Number(r.mmk || 0), 0); const incomeUsd = rows.filter(r => r.type === '收入').reduce((n, r) => n + Number(r.usd || 0), 0); const expenseUsd = rows.filter(r => r.type === '支出').reduce((n, r) => n + Number(r.usd || 0), 0); const loanOut = rows.filter(r => r.type === '借出').reduce((n, r) => n + Math.abs(Number(r.mmk || 0)), 0); const loanIn = rows.filter(r => r.type === '还入').reduce((n, r) => n + Math.abs(Number(r.mmk || 0)), 0); const exchange = rows.filter(r => r.type === '兑换').reduce((n, r) => n + Math.abs(Number(r.mmk || 0)), 0); const balance = getWalletBalance(records, nextMonth).mmk; const balanceUsd = getWalletBalance(records, nextMonth).usd; result.push({ month, income, expense, incomeUsd, expenseUsd, loanOut, loanIn, exchange, balance, balanceUsd }); }
   return result;
 };
 

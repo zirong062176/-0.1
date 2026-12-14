@@ -33,6 +33,15 @@ test('钱包流水提供独立现金明细筛选', () => {
   assert.doesNotMatch(html, /data-delete-wallet="d1"/);
 });
 
+test('钱包趋势和分类分析支持切换美元', () => {
+  const html = renderWalletPage({ records: [{ id: 'i1', date: '2026-11-01', type: '收入', category: '工作', mmk: 3500, usd: 1 }, { id: 'e1', date: '2026-11-02', type: '支出', category: '生活', mmk: 1750, usd: 0.5 }], settings: { manualRate: 3500, walletCategories: [] }, month: '2026-11', filter: 'expense', currency: 'usd' });
+  assert.match(html, /月度结余趋势/);
+  assert.match(html, /美元/);
+  assert.match(html, /data-wallet-currency="usd"/);
+  assert.match(html, /data-wallet-currency="mmk"/);
+  assert.match(html, /\$0\.5/);
+});
+
 test('钱包年度分析统一统计五类资金并单独分析兑换', () => {
   const html = renderWalletStatsPage({ year: 2026, settings: { manualRate: 3500 }, records: [
     { date: '2026-11-01', type: '收入', category: '工作', mmk: 1000, usd: 1 },
